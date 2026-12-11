@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Problem Solvers</title>
+<meta name="description" content="Interactive models of mathematics competition problems: play with the problem first, then work through the question.">
+<style>
+:root{
+  --slate:#13201b; --slate-2:#1a2b24; --chalk:#e9efe6; --chalk-dim:rgba(233,239,230,.6); --chalk-faint:rgba(233,239,230,.16);
+  --paper:#f4eddd; --ink:#23201a; --ink-soft:#655e4f; --rule:#cfc1a0; --brass:#d9a441; --red:#b23f2b;
+  --serif:"Palatino Linotype","Book Antiqua",Palatino,"Songti SC","SimSun",Georgia,serif;
+  --sans:"Gill Sans","Gill Sans MT","Trebuchet MS","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:var(--sans);color:var(--chalk);line-height:1.5;
+  background:radial-gradient(110% 70% at 15% 0%,rgba(255,255,255,.07),transparent 60%),
+    repeating-linear-gradient(97deg,rgba(255,255,255,.012) 0 2px,transparent 2px 7px),
+    linear-gradient(160deg,var(--slate-2),var(--slate) 55%,#0e1814)}
+.wrap{max-width:1040px;margin:0 auto;padding:64px 28px 48px}
+.kicker{font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:var(--chalk-dim)}
+h1{font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(46px,8vw,92px);line-height:.98;margin:10px 0 18px}
+h1 b{font-weight:400;color:var(--brass)}
+.intro{font-family:var(--serif);font-size:20px;max-width:34em;color:var(--chalk);opacity:.92;margin:0}
+.count{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--chalk-dim);margin:46px 0 14px;padding-top:14px;border-top:1px solid var(--chalk-faint)}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.card{position:relative;display:block;text-decoration:none;color:var(--ink);background:var(--paper);padding:22px 24px 20px 46px;border-radius:3px;
+  background-image:linear-gradient(90deg,transparent 29px,rgba(178,63,43,.24) 29px 30px,transparent 30px);
+  box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 14px 30px rgba(0,0,0,.35);transition:transform .18s ease,box-shadow .18s ease}
+.card:nth-child(odd){transform:rotate(-.6deg)} .card:nth-child(even){transform:rotate(.5deg)}
+.card:hover,.card:focus-visible{transform:rotate(0) translateY(-4px);box-shadow:0 22px 40px rgba(0,0,0,.45);outline:none}
+.card .src{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
+.card h2{font-family:var(--serif);font-weight:400;font-style:italic;font-size:34px;line-height:1.05;margin:6px 0 8px}
+.card p{font-family:var(--serif);font-size:16.5px;margin:0 0 14px;color:var(--ink)}
+.card .tags{display:flex;flex-wrap:wrap;gap:6px}
+.card .tags span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);border:1px solid var(--rule);border-radius:99px;padding:2px 9px 1px}
+.card .go{position:absolute;right:20px;top:20px;font-family:var(--serif);font-size:24px;color:var(--red);transition:transform .18s}
+.card:hover .go{transform:translateX(4px)}
+.soon{border:1.5px dashed var(--chalk-faint);border-radius:3px;padding:22px 24px;color:var(--chalk-dim);font-family:var(--serif);font-style:italic;font-size:18px;display:flex;align-items:center;min-height:150px}
+footer{margin-top:56px;font-size:12.5px;color:var(--chalk-dim);max-width:60em}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Mathematics Competition Programme</div>
+  <h1>Problem <b>Solvers</b></h1>
+  <p class="intro">Hard competition problems, rebuilt as things you can play with. Try the game first, form a guess, then work through the question part by part.</p>
+
+  <div class="count" id="count"></div>
+  <div class="shelf" id="shelf"></div>
+
+  <footer>Unofficial study aids. Each problem belongs to the contest that set it and is named on its page; the wording and explanations here are our own. Every solver is a single HTML file that also works offline.</footer>
+</div>
+<script>
+// To add a solver: make a folder with its own index.html, then add one entry here.
+const SOLVERS = [
+  { href: 'euclid-2025-q10/', source: 'Euclid 2025 · Question 10', title: 'Flip Three',
+    blurb: 'Coins in a triangle, three flipped at a time. Which sizes can be turned completely to tails?',
+    tags: ['invariant', 'parity', 'tiling'] },
+];
+const shelf = document.getElementById('shelf');
+shelf.innerHTML = SOLVERS.map(s => `<a class="card" href="${s.href}"><span class="go">→</span><div class="src">${s.source}</div><h2>${s.title}</h2><p>${s.blurb}</p><div class="tags">${s.tags.map(t => `<span>${t}</span>`).join('')}</div></a>`).join('')
+  + '<div class="soon">More problems are on the way.</div>';
+document.getElementById('count').textContent = `${String(SOLVERS.length).padStart(2, '0')} SOLVER${SOLVERS.length === 1 ? '' : 'S'}`;
+</script>
+</body>
+</html>

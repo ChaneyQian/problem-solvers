@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flip Three · Euclid 2025 Q10</title>
+<meta name="description" content="An interactive model of Question 10 of the 2025 Euclid Contest: flip three touching coins at a time and try to turn the whole triangle to tails.">
+<style>
+/* One self-contained file: no fonts, scripts or images are loaded from the network. */
+:root{
+  --slate:#13201b; --slate-2:#1a2b24; --slate-3:#22372e;
+  --chalk:#e9efe6; --chalk-dim:rgba(233,239,230,.6); --chalk-faint:rgba(233,239,230,.16);
+  --paper:#f4eddd; --paper-2:#ebe2cc; --ink:#23201a; --ink-soft:#655e4f; --rule:#cfc1a0;
+  --brass:#d9a441; --red:#b23f2b; --green:#2c7a57;
+  --l1:#f07a5b; --l2:#3fc6b8; --l3:#f3c84a;
+  --serif:"Palatino Linotype","Book Antiqua",Palatino,"Songti SC","SimSun",Georgia,serif;
+  --sans:"Gill Sans","Gill Sans MT","Trebuchet MS","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--sans);color:var(--ink);background:var(--slate);line-height:1.5;
+  display:grid;grid-template-columns:minmax(0,1.12fr) minmax(370px,.88fr);min-height:100vh}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+/* ---------- the slate (board side) ---------- */
+.slate{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:22px 26px 18px;color:var(--chalk);
+  background:
+    radial-gradient(120% 80% at 20% 0%,rgba(255,255,255,.07),transparent 60%),
+    repeating-linear-gradient(97deg,rgba(255,255,255,.012) 0 2px,transparent 2px 7px),
+    linear-gradient(160deg,var(--slate-2),var(--slate) 55%,#0e1814)}
+.slate header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.kicker{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--chalk-dim)}
+.slate h1{font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(34px,4.4vw,58px);line-height:1;margin:6px 0 0;letter-spacing:.01em}
+.slate h1 b{font-weight:400;color:var(--brass)}
+.home{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--chalk-dim);text-decoration:none;border-bottom:1px solid var(--chalk-faint);padding-bottom:2px;white-space:nowrap}
+.home:hover{color:var(--chalk);border-color:var(--chalk)}
+.stage{position:relative;flex:1;min-height:0;margin:16px 0 12px;border:1px solid var(--chalk-faint);border-radius:4px;
+  display:flex;align-items:center;justify-content:center;padding:10px;overflow:hidden;
+  box-shadow:inset 0 0 0 6px rgba(0,0,0,.14),inset 0 0 90px rgba(0,0,0,.35)}
+.stage svg{width:100%;height:100%;display:block;touch-action:manipulation}
+.readout{display:flex;gap:26px;align-items:baseline;font-family:var(--mono);font-size:13px;color:var(--chalk-dim);letter-spacing:.06em;flex-wrap:wrap}
+.readout b{font-family:var(--serif);font-size:26px;font-weight:400;color:var(--chalk);margin-left:8px;letter-spacing:0}
+.readout .legend{margin-left:auto;display:flex;gap:14px;align-items:center;font-size:12px}
+.dot{display:inline-block;width:13px;height:13px;border-radius:50%;vertical-align:-2px;margin-right:5px}
+.dot.h{background:radial-gradient(circle at 35% 30%,#f8e3a4,#d9a441 55%,#8f6417)}
+.dot.t{background:radial-gradient(circle at 35% 30%,#8196a6,#3b4a55 55%,#1c252b)}
+.banner{position:absolute;left:20px;top:14px;text-align:left;pointer-events:none;opacity:0;transform:translateY(-8px);transition:opacity .35s,transform .35s}
+.banner.on{opacity:1;transform:none}
+.banner strong{display:block;font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(26px,3.4vw,44px);color:var(--brass);text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.banner span{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--chalk-dim)}
+
+/* board drawing */
+.tri{fill:transparent;stroke:var(--chalk-faint);stroke-width:1.5;cursor:pointer;outline:none;transition:fill .15s}
+.tri:hover,.tri:focus-visible{fill:rgba(233,239,230,.2)}
+.show-used .tri.used{fill:rgba(217,164,65,.34)}
+.show-used .tri.used:hover{fill:rgba(217,164,65,.5)}
+.tri.off{pointer-events:none}
+.tri.off:not(.used){stroke-opacity:.5}
+.tri.pulse{animation:pulse .8s ease-in-out 3}
+.playing .tri{pointer-events:none}
+@keyframes pulse{50%{fill:rgba(243,200,74,.75)}}
+.name{font-family:var(--serif);font-style:italic;font-size:12.5px;fill:var(--chalk);text-anchor:middle;pointer-events:none;opacity:0}
+.show-names .name{opacity:.85}
+.name.custom{font-size:24px;font-style:normal;opacity:1;fill:var(--l3)}
+.coinpos{pointer-events:none}
+.coin{transition:transform .13s ease-in;transform-box:fill-box;transform-origin:center}
+.coin.edge{transform:scaleX(.04)}
+.coin .rim{stroke:rgba(0,0,0,.45);stroke-width:1.5}
+.coin.H .rim{fill:url(#gradH)} .coin.T .rim{fill:url(#gradT)}
+.coin .inner{fill:none;stroke-width:1.5}
+.coin.H .inner{stroke:rgba(120,80,10,.55)} .coin.T .inner{stroke:rgba(190,210,225,.35)}
+.coin .face{font-family:var(--serif);font-weight:700;font-size:30px;text-anchor:middle}
+.coin.H .face{fill:#5b3d06} .coin.T .face{fill:#c9d6df}
+.ring{fill:none;stroke:var(--chalk);stroke-width:3;opacity:0;transition:opacity .12s}
+.hot .ring{opacity:.9}
+.mark .ring{opacity:1;stroke:var(--l3);stroke-width:4;animation:blink 1s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.badge{opacity:0;transition:opacity .2s}
+.show-labels .badge{opacity:1}
+.badge circle{stroke:#10201a;stroke-width:1.5}
+.badge text{font-family:var(--sans);font-weight:700;font-size:14px;text-anchor:middle;fill:#10201a}
+.badge.l1 circle{fill:var(--l1)} .badge.l2 circle{fill:var(--l2)} .badge.l3 circle{fill:var(--l3)}
+.piece{stroke-width:84;stroke-linejoin:round;opacity:.3}
+.has-pieces .tri.used{fill:transparent}
+.piece.up2{fill:var(--l2);stroke:var(--l2)} .piece.up3{fill:var(--l1);stroke:var(--l1)} .piece.down3{fill:var(--l3);stroke:var(--l3)}
+.won .coin{animation:hop .5s ease-out both}
+@keyframes hop{40%{transform:translateY(-9px)}}
+.empty-note{font-family:var(--serif);font-style:italic;font-size:15px;fill:var(--chalk-dim);text-anchor:middle}
+
+/* ---------- the paper (question side) ---------- */
+.paper{background:
+    linear-gradient(90deg,transparent 43px,rgba(178,63,43,.22) 43px 44px,transparent 44px),
+    repeating-linear-gradient(0deg,rgba(60,40,0,.018) 0 1px,transparent 1px 4px),
+    var(--paper);
+  padding:0 30px 40px 62px;min-height:100vh}
+.modes{display:flex;gap:6px;margin:0 -30px 0 -62px;padding:14px 30px 0 62px;background:var(--slate);position:sticky;top:0;z-index:5}
+.modes button{flex:1;border:0;background:var(--slate-3);color:var(--chalk-dim);padding:11px 10px 10px;border-radius:7px 7px 0 0;cursor:pointer;
+  font-size:12.5px;letter-spacing:.18em;text-transform:uppercase}
+.modes button small{display:block;font-family:var(--serif);font-style:italic;font-size:13px;letter-spacing:0;text-transform:none;opacity:.8;margin-top:1px}
+.modes button[aria-selected=true]{background:var(--paper);color:var(--ink)}
+.modes button:focus-visible,.btn:focus-visible,.parts button:focus-visible,.cell:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.paper h2{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1.15;margin:26px 0 4px}
+.paper h2 em{color:var(--red)}
+.paper h3{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-soft);margin:24px 0 8px;font-weight:600}
+.paper p{margin:8px 0;font-family:var(--serif);font-size:17px}
+.paper p.small,.paper li{font-size:15.5px;font-family:var(--serif)}
+.lead{border-bottom:3px double var(--rule);padding-bottom:14px}
+.mv{font-family:var(--serif);font-style:italic;white-space:nowrap}
+.qnum{position:absolute;left:-46px;top:2px;width:34px;text-align:right;font-family:var(--serif);font-weight:700;font-size:17px;color:var(--red)}
+.task{position:relative}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.btn{border:1.5px solid var(--ink);background:transparent;padding:7px 14px 6px;border-radius:3px;cursor:pointer;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;transition:background .12s,color .12s,transform .05s}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.btn:active{transform:translateY(1px)}
+.btn.solid{background:var(--ink);color:var(--paper)} .btn.solid:hover{background:var(--red);border-color:var(--red)}
+.btn.quiet{border-color:var(--rule);color:var(--ink-soft)} .btn.quiet:hover{background:var(--paper-2);color:var(--ink)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.btn:disabled{opacity:.35;pointer-events:none}
+.stepper{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:3px}
+.stepper button{border:0;background:transparent;width:34px;height:32px;font-size:20px;line-height:1;cursor:pointer}
+.stepper button:hover{background:var(--ink);color:var(--paper)}
+.stepper output{min-width:74px;text-align:center;font-family:var(--serif);font-size:17px}
+.stepper output b{font-size:21px}
+.say{min-height:1.5em;margin:10px 0;padding:9px 12px;border-left:4px solid var(--rule);background:rgba(255,255,255,.45);font-family:var(--serif);font-size:16px}
+.say:empty{display:none}
+.say.good{border-color:var(--green)} .say.bad{border-color:var(--red)} .say.info{border-color:var(--brass)}
+.log{font-family:var(--serif);font-style:italic;font-size:17px;min-height:1.6em;padding:8px 12px;border:1px dashed var(--rule);border-radius:3px;background:rgba(255,255,255,.3)}
+.log i{font-style:normal;color:var(--ink-soft);font-family:var(--sans);font-size:13px}
+.parts{display:flex;gap:0;margin:18px 0 0;border-bottom:1.5px solid var(--ink)}
+.parts button{border:1.5px solid transparent;border-bottom:0;background:transparent;padding:7px 18px;cursor:pointer;font-family:var(--serif);font-size:18px;border-radius:4px 4px 0 0;margin-bottom:-1.5px}
+.parts button[aria-selected=true]{border-color:var(--ink);background:var(--paper);border-bottom:1.5px solid var(--paper);font-weight:700}
+.parts button.done::after{content:" ✓";color:var(--green);font-weight:700}
+details{margin:14px 0;border:1.5px solid var(--rule);border-radius:4px;background:rgba(255,255,255,.35)}
+details>summary{cursor:pointer;padding:9px 14px;font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);list-style:none}
+details>summary::before{content:"+ ";font-weight:700;color:var(--red)}
+details[open]>summary::before{content:"– "}
+details>summary::-webkit-details-marker{display:none}
+details .in{padding:2px 16px 14px}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
+.cell{border:1.5px solid var(--rule);background:rgba(255,255,255,.4);border-radius:3px;padding:6px 0 4px;text-align:center;cursor:pointer;font-family:var(--serif)}
+.cell b{display:block;font-size:12px;font-family:var(--sans);font-weight:400;letter-spacing:.1em;color:var(--ink-soft)}
+.cell span{font-size:20px;line-height:1.2;display:block;min-height:24px}
+.cell.cur{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.cell.yes span{color:var(--green)} .cell.no span{color:var(--red)}
+.cell.right{background:rgba(44,122,87,.14)} .cell.wrong{background:rgba(178,63,43,.16)}
+.checks label{display:block;font-family:var(--serif);font-size:16.5px;margin:4px 0;cursor:pointer}
+.checks input{accent-color:var(--ink);width:16px;height:16px;vertical-align:-2px;margin-right:8px}
+.tally{display:flex;gap:10px;margin:10px 0;flex-wrap:wrap}
+.tally div{flex:1;min-width:84px;border:1.5px solid var(--rule);border-radius:4px;padding:7px 10px;font-family:var(--serif);background:rgba(255,255,255,.4)}
+.tally b{font-size:24px;font-weight:400}
+.tally small{display:block;font-family:var(--sans);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+.tally i{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:6px}
+.steps{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--ink-soft)}
+.foot{margin-top:34px;padding-top:12px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--ink-soft)}
+.foot a{color:inherit}
+
+@media (max-width:900px){
+  body{display:block}
+  .slate{position:sticky;top:0;z-index:6;height:auto;padding:10px 14px 8px;box-shadow:0 8px 18px rgba(0,0,0,.35)}
+  .slate h1{font-size:30px;margin-top:2px}
+  .stage{height:min(80vw,40vh);flex:none;margin:8px 0 6px}
+  .banner{top:8px;left:12px} .banner strong{font-size:22px} .banner span,.readout .legend{display:none}
+  .readout b{font-size:21px}
+  .modes{position:static}
+  .paper{padding:0 18px 36px 46px;background:
+    linear-gradient(90deg,transparent 31px,rgba(178,63,43,.22) 31px 32px,transparent 32px),var(--paper)}
+  .modes{margin:0 -18px 0 -46px;padding:10px 14px 0}
+  .qnum{left:-40px}
+  .readout .legend{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){.coin,.banner{transition:none}.won .coin,.tri.pulse,.mark .ring{animation:none}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="gradH" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="#f9e6ab"/><stop offset=".55" stop-color="#d9a441"/><stop offset="1" stop-color="#8a5f14"/></radialGradient>
+    <radialGradient id="gradT" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="#8399a9"/><stop offset=".55" stop-color="#3b4a55"/><stop offset="1" stop-color="#1b242a"/></radialGradient>
+  </defs>
+</svg>
+
+<section class="slate" aria-label="Game board">
+  <header>
+    <div>
+      <div class="kicker">Euclid 2025 · Question 10</div>
+      <h1>Flip <b>Three</b></h1>
+    </div>
+    <a class="home" href="../">All solvers</a>
+  </header>
+  <div class="stage">
+    <svg id="svg-simple" role="group" aria-label="Coins, simple game"></svg>
+    <svg id="svg-qa" role="group" aria-label="Coins, part (a)" hidden></svg>
+    <svg id="svg-qb" role="group" aria-label="Coins, part (b)" hidden></svg>
+    <svg id="svg-qc" role="group" aria-label="Coins, part (c)" hidden></svg>
+    <div class="banner" id="banner" aria-live="polite"><strong>All tails.</strong><span id="banner-sub"></span></div>
+  </div>
+  <div class="readout">
+    <span>TURNS<b id="r-turns">0</b></span>
+    <span>HEADS LEFT<b id="r-heads">6</b></span>
+    <span class="legend"><span><i class="dot h"></i>heads</span><span><i class="dot t"></i>tails</span></span>
+  </div>
+</section>
+
+<main class="paper">
+  <div class="modes" role="tablist" aria-label="Mode">
+    <button role="tab" id="tab-simple" aria-selected="true" aria-controls="panel-simple">Simple game<small>just play</small></button>
+    <button role="tab" id="tab-question" aria-selected="false" aria-controls="panel-question">Question mode<small>parts (a), (b), (c)</small></button>
+  </div>
+
+  <!-- ================= SIMPLE GAME ================= -->
+  <div id="panel-simple" role="tabpanel" aria-labelledby="tab-simple">
+    <h2>Turn every coin to <em>tails</em>.</h2>
+    <div class="lead">
+      <p>The coins form a triangle and all start heads-up. In one turn you choose <strong>three coins that all touch each other</strong> and turn those three over.</p>
+      <p class="small">Click a small triangle between three coins to flip them. You win when every coin shows T.</p>
+    </div>
+
+    <h3>Size of the triangle</h3>
+    <div class="row">
+      <span class="stepper"><button id="s-minus" aria-label="Fewer rows">−</button><output id="s-n"><b>3</b> rows</output><button id="s-plus" aria-label="More rows">+</button></span>
+      <button class="btn quiet" id="s-undo">Undo</button>
+      <button class="btn quiet" id="s-reset">Start again</button>
+    </div>
+
+    <div class="say" id="s-say" role="status"></div>
+
+    <h3>Stuck?</h3>
+    <div class="row">
+      <button class="btn" id="s-hint">Hint</button>
+      <button class="btn" id="s-watch">Watch a solution</button>
+    </div>
+
+    <h3>Thinking tools</h3>
+    <div class="row">
+      <button class="btn quiet" id="s-used" aria-pressed="false">Shade turns used</button>
+      <button class="btn quiet" id="s-names" aria-pressed="false">Name the turns</button>
+      <button class="btn quiet" id="s-labels" aria-pressed="false">1-2-3 labels</button>
+    </div>
+    <p class="small"><em>Shade turns used</em> marks a triangle after you use it an odd number of times. Try it: what happens when you use the same triangle twice?</p>
+    <p class="small">Some sizes are harder than others. Is every size possible? <em>Question mode</em> asks exactly this.</p>
+
+    <div class="foot" id="foot-a"></div>
+  </div>
+
+  <!-- ================= QUESTION MODE ================= -->
+  <div id="panel-question" role="tabpanel" aria-labelledby="tab-question" hidden>
+    <h2>Question <em>10</em></h2>
+    <div class="lead">
+      <p>A triangle is made from <span class="mv">n</span> rows of coins: 1 coin in the first row, 2 in the second, and so on up to <span class="mv">n</span> in the last row. Every coin starts showing heads (H). In one turn, three coins that all touch each other are turned over. The game is won when every coin shows tails (T).</p>
+      <p class="small">A turn is named <span class="mv">T(r, c)</span>: it is the <span class="mv">c</span>-th small triangle, counted from the left, in the <span class="mv">r</span>-th row of small triangles. The names are drawn on the board.</p>
+    </div>
+
+    <div class="parts" role="tablist" aria-label="Part">
+      <button role="tab" id="pt-a" aria-selected="true">(a)</button>
+      <button role="tab" id="pt-b" aria-selected="false">(b)</button>
+      <button role="tab" id="pt-c" aria-selected="false">(c)</button>
+    </div>
+
+    <!-- (a) -->
+    <div id="part-a">
+      <div class="task"><span class="qnum">(a)</span>
+        <p>There are <strong>3 rows</strong> of coins. Give a sequence of <strong>4 turns</strong> that wins the game.</p>
+      </div>
+      <h3>Your sequence</h3>
+      <div class="log" id="a-log"></div>
+      <div class="row"><button class="btn quiet" id="a-undo">Undo</button><button class="btn quiet" id="a-reset">Start again</button></div>
+      <div class="say" id="a-say" role="status"></div>
+      <details><summary>The idea</summary><div class="in">
+        <p class="small">Use the three corner triangles <span class="mv">T(1,1)</span>, <span class="mv">T(2,1)</span>, <span class="mv">T(2,3)</span>. Each corner coin is flipped once, so it shows T. Each coin in the middle of a side is flipped twice, so it shows H again.</p>
+        <p class="small">The middle triangle <span class="mv">T(2,2)</span> flips exactly those three side coins. Now every coin shows T.</p>
+        <p class="small"><strong>Two facts to keep.</strong> The order of the turns does not matter, and using the same turn twice changes nothing. So a plan is only a <em>set</em> of triangles: the shaded ones.</p>
+        <div class="row"><button class="btn" id="a-show">Play these four turns</button></div>
+      </div></details>
+    </div>
+
+    <!-- (b) -->
+    <div id="part-b" hidden>
+      <div class="task"><span class="qnum">(b)</span>
+        <p>Now there are <strong>4 rows</strong> of coins. Decide whether some sequence of turns wins the game.</p>
+      </div>
+      <div id="b-free">
+        <h3>Experiment</h3>
+        <div class="log" id="b-log"></div>
+        <div class="row"><button class="btn quiet" id="b-undo">Undo</button><button class="btn quiet" id="b-reset">Start again</button></div>
+        <h3>Your verdict</h3>
+        <div class="row"><button class="btn" id="b-yes">A win is possible</button><button class="btn" id="b-no">A win is impossible</button></div>
+        <div class="say" id="b-say" role="status"></div>
+        <div class="row"><button class="btn solid" id="b-proof">Walk through the argument</button></div>
+      </div>
+      <div id="b-walk" hidden>
+        <h3>The argument <span class="steps" id="b-stepno"></span></h3>
+        <div id="b-text"></div>
+        <div class="say" id="b-live" role="status"></div>
+        <div class="row"><button class="btn quiet" id="b-prev">Back</button><button class="btn solid" id="b-next">Next</button><button class="btn quiet" id="b-exit">Leave the argument</button></div>
+      </div>
+    </div>
+
+    <!-- (c) -->
+    <div id="part-c" hidden>
+      <div class="task"><span class="qnum">(c)</span>
+        <p>Find <strong>all</strong> values of <span class="mv">n</span> for which the game with <span class="mv">n</span> rows can be won.</p>
+      </div>
+      <h3>Experiment</h3>
+      <div class="row">
+        <span class="stepper"><button id="c-minus" aria-label="Fewer rows">−</button><output id="c-n"><b>5</b> rows</output><button id="c-plus" aria-label="More rows">+</button></span>
+        <button class="btn quiet" id="c-undo">Undo</button>
+        <button class="btn quiet" id="c-reset">Start again</button>
+      </div>
+      <div class="say" id="c-say" role="status"></div>
+
+      <h3>Your table</h3>
+      <p class="small">Click a box to record what you believe: ✓ can be won, ✗ cannot. A ★ appears when you actually win that size on the board.</p>
+      <div class="grid" id="c-grid"></div>
+      <div class="row"><button class="btn" id="c-check">Check my table</button><button class="btn quiet" id="c-fill">Fill in with the computer</button></div>
+
+      <h3>Your answer</h3>
+      <p class="small">The game can be won exactly when <span class="mv">n</span> divided by 3 leaves remainder …</p>
+      <div class="checks">
+        <label><input type="checkbox" id="c-r0">0 &nbsp;<span class="mv">(n = 3, 6, 9, …)</span></label>
+        <label><input type="checkbox" id="c-r1">1 &nbsp;<span class="mv">(n = 1, 4, 7, …)</span></label>
+        <label><input type="checkbox" id="c-r2">2 &nbsp;<span class="mv">(n = 2, 5, 8, …)</span></label>
+      </div>
+      <div class="row"><button class="btn solid" id="c-answer">Check my answer</button></div>
+      <div class="say" id="c-ans-say" role="status"></div>
+
+      <details id="c-d1"><summary>Why some sizes work: blocks</summary><div class="in">
+        <p class="small">A triangle of 2 rows (3 coins) is won in one turn. A triangle of 3 rows (6 coins) is won in four turns, as in part (a). The same is true when these small triangles point down.</p>
+        <p class="small">So if the big triangle can be cut into such blocks, with every coin in exactly one block, win the blocks one at a time. Start from a block at the top, then add three rows at a time: one small triangle on the left, then repeat the pair “6-coin block pointing down, 3-coin block pointing up”.</p>
+        <div class="row"><button class="btn" id="c-blocks" aria-pressed="false">Show the blocks</button><button class="btn" id="c-playblocks">Play block by block</button></div>
+        <div class="say" id="c-block-say" role="status"></div>
+      </div></details>
+
+      <details id="c-d2"><summary>Why the other sizes fail: 1-2-3 labels</summary><div class="in">
+        <p class="small">Write 1, 2, 3, 1, 2, 3, … along every row, starting each row one step later than the row above. Then <strong>every turn flips one coin of each label</strong>: turn on the labels and check any triangle.</p>
+        <div class="row"><button class="btn" id="c-labels" aria-pressed="false">Show the labels</button></div>
+        <div class="tally" id="c-tally"></div>
+        <p class="small" id="c-tally-say"></p>
+        <p class="small">Suppose the game is won using <span class="mv">m</span> different turns. The coins labelled 1 are flipped <span class="mv">m</span> times in total, and each of them an odd number of times, so <span class="mv">m</span> is odd exactly when the number of 1-coins is odd. The same holds for the 2-coins. When <span class="mv">n</span> = 3<span class="mv">k</span> + 1 there is one more 1-coin than 2-coins, so one count is odd and the other even: <span class="mv">m</span> would be both odd and even. Impossible.</p>
+      </div></details>
+    </div>
+
+    <div class="foot" id="foot-b"></div>
+  </div>
+</main>
+
+<script>
+/*LOGIC-START*/
+// Pure game logic (no DOM). tools/test-euclid-2025-q10.mjs runs this block under Node.
+const Logic = (() => {
+  const H = Math.sqrt(3) / 2;
+  // coin (r, j): row r = 1..n from the top, j = 1..r from the left
+  const idx = (r, j) => r * (r - 1) / 2 + (j - 1);
+  // turn T(r, c): r = 1..n-1, c = 1..2r-1; odd c points up, even c points down
+  const moveIndex = (r, c) => (r - 1) * (r - 1) + (c - 1);
+
+  function geometry(n) {
+    const coins = [], moves = [];
+    for (let r = 1; r <= n; r++) for (let j = 1; j <= r; j++)
+      coins.push({ r, j, x: j - (r + 1) / 2, y: (r - 1) * H, label: (r + j - 2) % 3 + 1 });
+    for (let r = 1; r < n; r++) for (let c = 1; c <= 2 * r - 1; c++) {
+      const up = c % 2 === 1, j = up ? (c + 1) / 2 : c / 2;
+      const cs = up ? [idx(r, j), idx(r + 1, j), idx(r + 1, j + 1)]
+                    : [idx(r, j), idx(r, j + 1), idx(r + 1, j + 1)];
+      moves.push({ r, c, up, coins: cs, name: `T(${r},${c})` });
+    }
+    return { n, coins, moves };
+  }
+
+  // Solve over GF(2): which turns (each used once) turn the coins showing heads to tails? null = impossible.
+  function solve(geom, heads) {
+    const R = geom.coins.length, C = geom.moves.length, M = [];
+    for (let i = 0; i < R; i++) { const row = new Uint8Array(C + 1); row[C] = heads[i] ? 1 : 0; M.push(row); }
+    geom.moves.forEach((m, k) => m.coins.forEach(i => { M[i][k] = 1; }));
+    const pivot = []; let rank = 0;
+    for (let col = 0; col < C && rank < R; col++) {
+      let p = -1;
+      for (let i = rank; i < R; i++) if (M[i][col]) { p = i; break; }
+      if (p < 0) continue;
+      [M[rank], M[p]] = [M[p], M[rank]];
+      for (let i = 0; i < R; i++) if (i !== rank && M[i][col]) {
+        const a = M[i], b = M[rank];
+        for (let k = col; k <= C; k++) a[k] ^= b[k];
+      }
+      pivot.push(col); rank++;
+    }
+    for (let i = rank; i < R; i++) if (M[i][C]) return null;
+    const sol = [];
+    for (let i = 0; i < rank; i++) if (M[i][C]) sol.push(pivot[i]);
+    return sol;
+  }
+
+  // Cut the triangle into 2-row and 3-row triangles (pointing up or down). null when n = 3k + 1.
+  function tiling(n) {
+    if (n % 3 === 1) return null;
+    const mv = (r, c) => moveIndex(r, c);
+    const up2 = (r, j) => ({ kind: 'up2', corners: [idx(r, j), idx(r + 1, j), idx(r + 1, j + 1)],
+      coins: [idx(r, j), idx(r + 1, j), idx(r + 1, j + 1)], moves: [mv(r, 2 * j - 1)] });
+    const up3 = (r, j) => ({ kind: 'up3', corners: [idx(r, j), idx(r + 2, j), idx(r + 2, j + 2)],
+      coins: [idx(r, j), idx(r + 1, j), idx(r + 1, j + 1), idx(r + 2, j), idx(r + 2, j + 1), idx(r + 2, j + 2)],
+      moves: [mv(r, 2 * j - 1), mv(r + 1, 2 * j - 1), mv(r + 1, 2 * j + 1), mv(r + 1, 2 * j)] });
+    const down3 = (r, a) => ({ kind: 'down3', corners: [idx(r, a), idx(r, a + 2), idx(r + 2, a + 2)],
+      coins: [idx(r, a), idx(r, a + 1), idx(r, a + 2), idx(r + 1, a + 1), idx(r + 1, a + 2), idx(r + 2, a + 2)],
+      moves: [mv(r, 2 * a), mv(r, 2 * a + 2), mv(r + 1, 2 * a + 2), mv(r, 2 * a + 1)] });
+    const m = n % 3 === 2 ? 2 : 3, pieces = [m === 2 ? up2(1, 1) : up3(1, 1)];
+    for (let s = m + 1; s + 2 <= n; s += 3) {          // three more rows: s, s+1, s+2
+      pieces.push(m === 2 ? up2(s + 1, 1) : up3(s, 1));
+      const k = m === 2 ? s / 3 : (s - 1) / 3;
+      for (let q = 0; q < k; q++) { const a = (m - 1) + 3 * q; pieces.push(down3(s, a), up2(s + 1, a + 3)); }
+    }
+    return pieces;
+  }
+
+  const winnable = n => n >= 2 && n % 3 !== 1;
+  return { H, idx, moveIndex, geometry, solve, tiling, winnable };
+})();
+/*LOGIC-END*/
+</script>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const D = 100, RAD = 33;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const say = (node, text, kind) => { node.className = 'say' + (kind ? ' ' + kind : ''); node.innerHTML = text || ''; };
+const mvHtml = name => `<span class="mv">${name}</span>`;
+const plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+
+/* ---------- one board = one SVG ---------- */
+class Board {
+  constructor(svg, opts) {
+    this.svg = svg; this.cbs = []; this.opt = { names: false, used: false, labels: false };
+    Object.assign(this.opt, opts.flags || {});
+    this.setN(opts.n);
+  }
+  on(cb) { this.cbs.push(cb); }
+  emit(why) { this.cbs.forEach(cb => cb(this, why)); }
+  setN(n) {
+    this.cancelPlay();
+    this.n = n; this.geom = Logic.geometry(n);
+    this.heads = new Uint8Array(this.geom.coins.length).fill(1);
+    this.used = new Uint8Array(this.geom.moves.length);
+    this.history = []; this.enabled = null; this.custom = null;
+    this.build(); this.emit('size');
+  }
+  build() {
+    const { coins, moves } = this.geom, n = this.n, svg = this.svg, pad = RAD + 24;
+    const w = (n - 1) * D, h = (n - 1) * D * Logic.H, vw = w + 2 * pad, vh = h + 2 * pad;
+    svg.innerHTML = '';
+    svg.setAttribute('viewBox', `${-w / 2 - pad} ${-pad} ${vw} ${vh}`);
+    svg.style.maxWidth = Math.round(vw * 1.75) + 'px'; svg.style.maxHeight = Math.round(vh * 1.75) + 'px';
+    const P = i => [coins[i].x * D, coins[i].y * D];
+    this.gPieces = el('g', {}, svg);
+    const gT = el('g', {}, svg), gN = el('g', {}, svg), gC = el('g', {}, svg);
+    this.triEls = moves.map((m, k) => {
+      const pts = m.coins.map(P);
+      const t = el('polygon', { class: 'tri', points: pts.map(p => p.join(',')).join(' '), tabindex: 0, role: 'button', 'aria-label': 'Turn ' + m.name }, gT);
+      el('title', {}, t).textContent = m.name;
+      t.addEventListener('click', () => this.userFlip(k));
+      t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.userFlip(k); } });
+      const hot = on => m.coins.forEach(i => this.posEls[i].classList.toggle('hot', on));
+      t.addEventListener('pointerenter', () => hot(true)); t.addEventListener('pointerleave', () => hot(false));
+      t.addEventListener('focus', () => hot(true)); t.addEventListener('blur', () => hot(false));
+      return t;
+    });
+    this.nameEls = moves.map(m => {
+      const pts = m.coins.map(P), cx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3, cy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
+      const t = el('text', { class: 'name', x: cx, y: cy + 4.5 }, gN); t.textContent = m.name; t._y = cy; return t;
+    });
+    this.posEls = []; this.coinEls = []; this.faceEls = [];
+    coins.forEach((c, i) => {
+      const pos = el('g', { class: 'coinpos', transform: `translate(${c.x * D},${c.y * D})` }, gC);
+      el('circle', { class: 'ring', r: RAD + 5 }, pos);
+      const g = el('g', { class: 'coin H' }, pos);
+      g.style.animationDelay = (c.r * 45 + c.j * 18) + 'ms';
+      el('circle', { class: 'rim', r: RAD }, g); el('circle', { class: 'inner', r: RAD - 6 }, g);
+      const f = el('text', { class: 'face', y: 10.5 }, g); f.textContent = 'H';
+      const b = el('g', { class: 'badge l' + c.label }, pos);
+      el('circle', { cx: 24, cy: -24, r: 11.5 }, b); el('text', { x: 24, y: -19 }, b).textContent = c.label;
+      this.posEls.push(pos); this.coinEls.push(g); this.faceEls.push(f);
+    });
+    if (!moves.length) el('text', { class: 'empty-note', y: RAD + 20 }, svg).textContent = 'one coin: no turn is possible';
+    this.applyFlags();
+  }
+  applyFlags() {
+    const s = this.svg.classList;
+    s.toggle('show-names', this.opt.names && this.n <= 8); s.toggle('show-used', this.opt.used); s.toggle('show-labels', this.opt.labels);
+  }
+  flag(name, val) { this.opt[name] = val; this.applyFlags(); }
+  face(i) { const h = this.heads[i]; this.coinEls[i].classList.toggle('H', !!h); this.coinEls[i].classList.toggle('T', !h); this.faceEls[i].textContent = h ? 'H' : 'T'; }
+  toggle(k, animate) {
+    this.svg.classList.remove('won');
+    this.geom.moves[k].coins.forEach(i => {
+      this.heads[i] ^= 1;
+      if (animate && !calm) { const g = this.coinEls[i]; g.classList.add('edge'); setTimeout(() => { this.face(i); g.classList.remove('edge'); }, 130); }
+      else this.face(i);
+    });
+    this.used[k] ^= 1; this.triEls[k].classList.toggle('used', !!this.used[k]);
+  }
+  flip(k, o = {}) { this.toggle(k, o.animate !== false); this.history.push(k); if (!o.silent) this.emit('flip'); }
+  userFlip(k) { if (this.playTok || (this.enabled && !this.enabled.has(k))) return; this.flip(k); }
+  undo() { if (this.playTok || !this.history.length) return; this.toggle(this.history.pop(), true); this.emit('undo'); }
+  reset(silent) {
+    this.cancelPlay();
+    this.heads.fill(1); this.used.fill(0); this.history = [];
+    this.heads.forEach((_, i) => this.face(i)); this.triEls.forEach(t => t.classList.remove('used', 'pulse'));
+    this.svg.classList.remove('won');
+    if (!silent) this.emit('reset');
+  }
+  headsLeft() { let s = 0; for (const h of this.heads) s += h; return s; }
+  won() { return this.geom.moves.length > 0 && this.headsLeft() === 0; }
+  celebrate() { if (!calm) { this.svg.classList.remove('won'); void this.svg.getBoundingClientRect(); this.svg.classList.add('won'); } }
+  pulse(list) { list.forEach(k => { const t = this.triEls[k]; t.classList.remove('pulse'); void t.getBoundingClientRect(); t.classList.add('pulse'); }); }
+  mark(list) { this.posEls.forEach((p, i) => p.classList.toggle('mark', list.includes(i))); }
+  setEnabled(list) { this.enabled = list ? new Set(list) : null; this.triEls.forEach((t, k) => t.classList.toggle('off', !!this.enabled && !this.enabled.has(k))); }
+  setCustom(map) {   // map: move index -> short label, or null
+    this.nameEls.forEach((t, k) => {
+      const lab = map && map[k]; t.classList.toggle('custom', !!lab);
+      t.textContent = lab || this.geom.moves[k].name; t.setAttribute('y', t._y + (lab ? 8 : 4.5));
+    });
+  }
+  showPieces(pieces) {
+    this.gPieces.innerHTML = ''; this.svg.classList.toggle('has-pieces', !!pieces);
+    (pieces || []).forEach(p => el('polygon', { class: 'piece ' + p.kind,
+      points: p.corners.map(i => `${this.geom.coins[i].x * D},${this.geom.coins[i].y * D}`).join(' ') }, this.gPieces));
+  }
+  play(list, o = {}) {
+    this.cancelPlay();
+    const tok = this.playTok = {}; this.svg.classList.add('playing'); let i = 0;
+    const step = () => {
+      if (this.playTok !== tok) return;
+      if (i >= list.length) { this.playTok = null; this.svg.classList.remove('playing'); this.emit('played'); if (o.done) o.done(); return; }
+      this.flip(list[i++]); setTimeout(step, o.delay || (calm ? 250 : 430));
+    };
+    setTimeout(step, 220);
+  }
+  cancelPlay() { this.playTok = null; this.svg.classList.remove('playing'); }
+}
+
+/* ---------- boards and shared read-out ---------- */
+const boards = {
+  simple: new Board($('#svg-simple'), { n: 3 }),
+  qa: new Board($('#svg-qa'), { n: 3, flags: { names: true, used: true } }),
+  qb: new Board($('#svg-qb'), { n: 4, flags: { names: true, used: true } }),
+  qc: new Board($('#svg-qc'), { n: 5, flags: { used: true } }),
+};
+let active = 'simple', quiet = false;   // quiet: no win banner (inside the part (b) argument)
+const banner = $('#banner');
+function readout() {
+  const b = boards[active];
+  $('#r-turns').textContent = b.history.length; $('#r-heads').textContent = b.headsLeft();
+  const win = b.won() && !quiet;
+  banner.classList.toggle('on', win);
+  if (win) $('#banner-sub').textContent = `${plural(b.history.length, 'turn')} · ${b.n} rows`;
+}
+function show(key) {
+  boards[active].cancelPlay();
+  active = key;
+  for (const k in boards) boards[k].svg.toggleAttribute('hidden', k !== key);   // SVG elements have no .hidden property
+  readout();
+}
+for (const k in boards) boards[k].on((b, why) => { if (k === active) { readout(); if (why === 'flip' && b.won() && !quiet) b.celebrate(); } });
+const seq = b => b.history.length ? b.history.map(k => b.geom.moves[k].name).join(', ') + ` <i>· ${plural(b.history.length, 'turn')}</i>` : '<i>no turns yet — click a triangle on the board</i>';
+const pressed = (btn, fn) => btn.addEventListener('click', () => { const v = btn.getAttribute('aria-pressed') !== 'true'; btn.setAttribute('aria-pressed', v); fn(v); });
+
+/* ---------- simple game ---------- */
+{
+  const b = boards.simple, out = $('#s-say'), best = {};
+  const setN = n => { n = Math.max(2, Math.min(12, n)); b.setN(n); $('#s-n').innerHTML = `<b>${n}</b> rows`; say(out, ''); };
+  $('#s-minus').onclick = () => setN(b.n - 1); $('#s-plus').onclick = () => setN(b.n + 1);
+  $('#s-undo').onclick = () => b.undo(); $('#s-reset').onclick = () => { b.reset(); say(out, ''); };
+  b.on((_, why) => {
+    if (why === 'flip' && b.won()) {
+      const t = b.history.length; best[b.n] = Math.min(best[b.n] || Infinity, t);
+      say(out, `All tails in ${plural(t, 'turn')}. Your best for ${b.n} rows: ${best[b.n]}. Try a bigger triangle, or use fewer turns.`, 'good');
+    } else if (why === 'flip' || why === 'undo') say(out, '');
+  });
+  $('#s-hint').onclick = () => {
+    const sol = Logic.solve(b.geom, b.heads);
+    if (!sol) return say(out, 'No hint: from this position, no sequence of turns can win. Why not? Question mode, part (c), looks at this.', 'bad');
+    if (!sol.length) return say(out, 'Every coin already shows tails.', 'good');
+    b.pulse([sol[0]]); say(out, `Try ${mvHtml(b.geom.moves[sol[0]].name)} — it is flashing on the board. (${plural(sol.length, 'turn')} to go on this plan.)`, 'info');
+  };
+  $('#s-watch').onclick = () => {
+    const sol = Logic.solve(b.geom, b.heads);
+    if (!sol) return say(out, 'There is nothing to watch: no sequence of turns wins from here.', 'bad');
+    if (!sol.length) return say(out, 'Every coin already shows tails.', 'good');
+    say(out, `Playing ${plural(sol.length, 'turn')} from the current position…`, 'info'); b.play(sol);
+  };
+  pressed($('#s-used'), v => b.flag('used', v));
+  pressed($('#s-names'), v => { b.flag('names', v); if (v && b.n > 8) say(out, 'The names are too small to draw above 8 rows; hover over a triangle to see its name.', 'info'); });
+  pressed($('#s-labels'), v => b.flag('labels', v));
+}
+
+/* ---------- part (a) ---------- */
+let partDone;
+{
+  const b = boards.qa, out = $('#a-say'), log = $('#a-log');
+  b.on((_, why) => {
+    log.innerHTML = seq(b);
+    if (why === 'played') return;
+    if (!b.won()) return say(out, '');
+    if (b.history.length === 4) { say(out, 'Correct: four turns, and every coin shows tails. Write this sequence down as your answer.', 'good'); partDone('a'); }
+    else say(out, `Every coin shows tails, but you used ${b.history.length} turns. The question asks for 4. Which of your turns cancelled each other?`, 'info');
+  });
+  $('#a-undo').onclick = () => b.undo(); $('#a-reset').onclick = () => b.reset();
+  $('#a-show').onclick = () => { b.reset(); say(out, 'Three corners first, then the middle.', 'info');
+    b.play([[1, 1], [2, 1], [2, 3], [2, 2]].map(m => Logic.moveIndex(...m)), { delay: 700 }); };
+  log.innerHTML = seq(b);
+}
+
+/* ---------- part (b) ---------- */
+{
+  const b = boards.qb, out = $('#b-say'), log = $('#b-log'), live = $('#b-live');
+  const M = (r, c) => Logic.moveIndex(r, c), I = Logic.idx;
+  const corners = [M(1, 1), M(3, 1), M(3, 5)];
+  const ringMoves = [M(2, 2), M(2, 3), M(3, 4), M(3, 3), M(3, 2), M(2, 1)];       // A..F, clockwise from the top
+  const ringCoins = [I(2, 1), I(2, 2), I(3, 1), I(3, 3), I(4, 2), I(4, 3)], centre = I(3, 2);
+  const letters = {}; ringMoves.forEach((k, i) => { letters[k] = 'ABCDEF'[i]; });
+  let step = null;
+  const steps = [
+    { text: `<p class="small">From part (a): the order of the turns does not matter, and a turn used twice changes nothing. So in a winning plan <strong>each of the 9 triangles is used once or not at all</strong>.</p><p class="small">We ask: which triangles must be shaded?</p>`,
+      run() { b.setEnabled([]); } },
+    { text: `<p class="small">Look at the three <strong>corner coins</strong>. Each one touches only one triangle. A corner coin must be flipped, so its triangle must be used: ${mvHtml('T(1,1)')}, ${mvHtml('T(3,1)')} and ${mvHtml('T(3,5)')}.</p>`,
+      run() { b.setEnabled([]); b.mark([I(1, 1), I(4, 1), I(4, 4)]); b.pulse(corners); } },
+    { text: `<p class="small">After these three turns, nine coins show T. Only the <strong>centre coin</strong> still shows H.</p><p class="small">The other six triangles must now flip the centre an odd number of times, and flip every other coin an even number of times.</p>`,
+      run() { b.setEnabled([]); b.play(corners, { delay: 600, done: () => b.mark([centre]) }); } },
+    { text: `<p class="small">Call the six triangles around the centre A, B, C, D, E, F. Each of the six coins around the centre lies in exactly <strong>two neighbouring</strong> letters. To keep that coin at T, use both letters or neither.</p><p class="small">Try it: click some of the letters. Can you keep the ring at T and change the centre?</p>`,
+      run() { corners.forEach(k => b.flip(k, { animate: false, silent: true })); b.setCustom(letters); b.setEnabled(ringMoves); ringNote(); } },
+    { text: `<p class="small">So if A is used, then B is used, then C, and so on round the ring: <strong>all six or none</strong>.</p><p class="small">None: the centre stays H. All six: the centre is flipped six times, and it shows H again. Either way the centre coin is never T.</p><p class="small"><strong>Conclusion.</strong> With 4 rows, no sequence of turns wins the game.</p>`,
+      run() { corners.forEach(k => b.flip(k, { animate: false, silent: true })); b.setCustom(letters); b.setEnabled([]);
+        b.play(ringMoves, { delay: 520, done: () => { b.mark([centre]); say(live, 'Six flips of the centre coin: it shows H again.', 'info'); } }); } },
+  ];
+  function ringNote() {
+    const bad = ringCoins.filter(i => b.heads[i]).length, usedRing = ringMoves.filter(k => b.used[k]).length;
+    if (bad) say(live, `${plural(bad, 'coin')} of the ring now ${bad === 1 ? 'shows' : 'show'} H: a used letter is missing its neighbour.`, 'bad');
+    else if (usedRing === 6) say(live, 'All six letters used: the ring is all T, but the centre was flipped six times and shows H.', 'info');
+    else say(live, 'No letter used: the ring is all T and the centre shows H.', 'info');
+  }
+  function go(s) {
+    b.reset(true); b.mark([]); b.setCustom(null); b.setEnabled(null); say(live, '');
+    step = s; quiet = s !== null;
+    $('#b-free').hidden = s !== null; $('#b-walk').hidden = s === null;
+    if (s !== null) {
+      $('#b-stepno').textContent = `· step ${s + 1} of ${steps.length}`; $('#b-text').innerHTML = steps[s].text;
+      $('#b-prev').disabled = s === 0; $('#b-next').disabled = s === steps.length - 1;
+      steps[s].run();
+    }
+    b.emit('proof');
+  }
+  b.on((_, why) => { log.innerHTML = seq(b); if (step === 3 && (why === 'flip' || why === 'undo')) ringNote(); });
+  $('#b-undo').onclick = () => b.undo(); $('#b-reset').onclick = () => { b.reset(); say(out, ''); };
+  $('#b-yes').onclick = () => say(out, 'Then show it: make every coin tails on the board. If you cannot find a way, ask what every winning plan would have to contain. Start with the corner coins.', 'info');
+  $('#b-no').onclick = () => { say(out, 'Correct. Now it needs a reason that covers <em>every</em> possible sequence, not only the ones you tried.', 'good'); partDone('b'); };
+  $('#b-proof').onclick = () => go(0);
+  $('#b-prev').onclick = () => go(step - 1); $('#b-next').onclick = () => go(step + 1); $('#b-exit').onclick = () => go(null);
+  log.innerHTML = seq(b);
+  boards.qb.leaveProof = () => { if (step !== null) go(null); };
+}
+
+/* ---------- part (c) ---------- */
+{
+  const b = boards.qc, out = $('#c-say'), grid = $('#c-grid'), N = 12;
+  const guess = {}, proved = {};          // guess[n]: 'yes' | 'no' | undefined
+  const cells = [];
+  for (let n = 1; n <= N; n++) {
+    const c = document.createElement('button'); c.className = 'cell'; c.innerHTML = `<b>n = ${n}</b><span></span>`;
+    c.onclick = () => { if (b.n !== n) setN(n); else { guess[n] = guess[n] === 'yes' ? 'no' : guess[n] === 'no' ? undefined : 'yes'; if (proved[n]) guess[n] = 'yes'; } drawGrid(); };
+    grid.appendChild(c); cells.push(c);
+  }
+  function drawGrid(checking) {
+    cells.forEach((c, i) => {
+      const n = i + 1, g = guess[n];
+      c.className = 'cell' + (n === b.n ? ' cur' : '') + (g ? ' ' + g : '');
+      c.lastChild.textContent = proved[n] ? '★' : g === 'yes' ? '✓' : g === 'no' ? '✗' : '';
+      c.setAttribute('aria-label', `n = ${n}: ${g === 'yes' ? 'can be won' : g === 'no' ? 'cannot be won' : 'no entry'}${n === b.n ? ', on the board' : ''}`);
+      if (checking && g) c.classList.add((g === 'yes') === Logic.winnable(n) ? 'right' : 'wrong');
+    });
+  }
+  const tallyBox = $('#c-tally'), tallySay = $('#c-tally-say');
+  function tally() {
+    const cnt = [0, 0, 0, 0]; b.geom.coins.forEach(c => cnt[c.label]++);
+    tallyBox.innerHTML = [1, 2, 3].map(l => `<div><small><i style="background:var(--l${l})"></i>label ${l}</small><b>${cnt[l]}</b> ${cnt[l] % 2 ? 'odd' : 'even'}</div>`).join('');
+    const same = cnt[1] % 2 === cnt[2] % 2 && cnt[2] % 2 === cnt[3] % 2;
+    tallySay.innerHTML = same ? `With ${b.n} rows the three counts are all ${cnt[1] % 2 ? 'odd' : 'even'}: the labels give no objection.`
+      : `With ${b.n} rows the counts are not all odd and not all even. <strong>This size cannot be won.</strong>`;
+  }
+  let blocksOn = false;
+  function blocks() {
+    const t = Logic.tiling(b.n), note = $('#c-block-say');
+    b.showPieces(blocksOn ? t : null);
+    if (!blocksOn) say(note, '');
+    else if (t) say(note, `${b.n} rows: ${t.filter(p => p.kind === 'up2').length} blocks of 3 coins and ${t.filter(p => p.kind !== 'up2').length} blocks of 6 coins. Every coin is in exactly one block.`, 'good');
+    else say(note, `${b.n} rows give ${b.geom.coins.length} coins. Blocks hold 3 or 6 coins, and ${b.geom.coins.length} is not a multiple of 3, so no cutting into blocks exists. (This alone is not a proof that the game cannot be won; the labels give the proof.)`, 'info');
+  }
+  function setN(n) {
+    n = Math.max(1, Math.min(N, n)); b.setN(n); $('#c-n').innerHTML = `<b>${n}</b> row${n === 1 ? '' : 's'}`;
+    say(out, n === 1 ? 'One coin, and no three coins to flip: this size cannot be won.' : ''); drawGrid(); tally(); blocks();
+  }
+  $('#c-minus').onclick = () => setN(b.n - 1); $('#c-plus').onclick = () => setN(b.n + 1);
+  $('#c-undo').onclick = () => b.undo(); $('#c-reset').onclick = () => { b.reset(); say(out, ''); };
+  b.on((_, why) => {
+    if (why === 'flip' && b.won()) { proved[b.n] = true; guess[b.n] = 'yes'; drawGrid(); say(out, `${b.n} rows can be won: recorded in your table with a ★.`, 'good'); }
+  });
+  $('#c-check').onclick = () => {
+    drawGrid(true);
+    const filled = Object.keys(guess).filter(n => guess[n]), wrong = filled.filter(n => (guess[n] === 'yes') !== Logic.winnable(+n));
+    say(out, !filled.length ? 'The table is empty. Click a box, or win a size on the board.'
+      : wrong.length ? `${plural(wrong.length, 'entry').replace('entrys', 'entries')} to look at again (red).` : `All ${filled.length} entries are right. What is the pattern?`, wrong.length ? 'bad' : filled.length ? 'good' : 'info');
+  };
+  $('#c-fill').onclick = () => { for (let n = 1; n <= N; n++) guess[n] = Logic.winnable(n) ? 'yes' : 'no'; drawGrid(true); say(out, 'Filled in by solving each size exactly. Look along the rows of the table: what repeats?', 'info'); };
+  $('#c-answer').onclick = () => {
+    const r = [0, 1, 2].map(i => $('#c-r' + i).checked), o = $('#c-ans-say');
+    if (r[0] && !r[1] && r[2]) { say(o, 'Correct: the game can be won exactly when <span class="mv">n</span> = 3<span class="mv">k</span> or <span class="mv">n</span> = 3<span class="mv">k</span> − 1. A full answer needs two proofs: these sizes work, and the others fail. Open the two boxes below.', 'good'); partDone('c'); }
+    else if (!r[0] && !r[1] && !r[2]) say(o, 'Tick the remainders for which the game can be won.', 'info');
+    else if (r[1]) say(o, 'Not yet. Remainder 1 includes n = 1 and n = 4. Can those be won?', 'bad');
+    else say(o, 'Not yet: one more remainder works. Try n = ' + (r[0] ? '2 and 5' : '3 and 6') + ' on the board.', 'bad');
+  };
+  pressed($('#c-blocks'), v => { blocksOn = v; blocks(); });
+  $('#c-playblocks').onclick = () => {
+    const t = Logic.tiling(b.n);
+    if (!$('#c-blocks').matches('[aria-pressed=true]')) $('#c-blocks').click();
+    if (!t) return;
+    b.reset(); b.play(t.flatMap(p => p.moves), { delay: b.n > 8 ? 200 : 380 });
+  };
+  pressed($('#c-labels'), v => b.flag('labels', v));
+  setN(5);
+}
+
+/* ---------- tabs ---------- */
+let part = 'a';
+const partBoard = { a: 'qa', b: 'qb', c: 'qc' };
+partDone = p => $('#pt-' + p).classList.add('done');
+function setPart(p) {
+  boards.qb.leaveProof(); part = p;
+  for (const k of 'abc') { $('#part-' + k).hidden = k !== p; $('#pt-' + k).setAttribute('aria-selected', k === p); }
+  show(partBoard[p]);
+}
+function setMode(m) {
+  boards.qb.leaveProof();
+  $('#tab-simple').setAttribute('aria-selected', m === 'simple'); $('#tab-question').setAttribute('aria-selected', m === 'question');
+  $('#panel-simple').hidden = m !== 'simple'; $('#panel-question').hidden = m !== 'question';
+  show(m === 'simple' ? 'simple' : partBoard[part]);
+}
+$('#tab-simple').onclick = () => setMode('simple'); $('#tab-question').onclick = () => setMode('question');
+for (const k of 'abc') $('#pt-' + k).onclick = () => setPart(k);
+const credit = 'An unofficial study aid. The puzzle is Question 10 of the 2025 Euclid Contest, set by the <a href="https://cemc.uwaterloo.ca/" rel="noopener">CEMC, University of Waterloo</a>; the wording and the explanations here are our own.';
+$('#foot-a').innerHTML = credit; $('#foot-b').innerHTML = credit;
+readout();
+})();
+</script>
+</body>
+</html>
