@@ -21,6 +21,11 @@ first, form a guess, and then work through the question part by part.
     see both halves of the proof: the cutting into 3-coin and 6-coin blocks (played block by block), and the
     1-2-3 labelling with its parity count.
 - The hint and "watch a solution" solve the position exactly (linear algebra over GF(2)); the page never guesses.
+- **Look and feel.** Coins flip with a short animation, throw sparks, and ring (a higher note for heads, a lower one
+  for tails); a win sets off confetti and a chime. Connector lines draw themselves when the board appears and light up
+  under the pointer. The sounds are synthesised in the browser (Web Audio), so there are no audio files. The two round
+  buttons at the top of the board turn sound and particles off; the choice is remembered. "Reduce motion" in the
+  system settings switches the animations and particles off.
 
 ## Layout
 
