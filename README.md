@@ -1,5 +1,7 @@
 # Problem Solvers
 
+**Play online: <https://chaneyqian.github.io/problem-solvers/>**
+
 Interactive models of mathematics competition problems. Each one lets a student play with the problem
 first, form a guess, and then work through the question part by part.
 
@@ -39,8 +41,17 @@ between `/*FONTS-START*/` and `/*FONTS-END*/`. Do not edit that block by hand; r
 
 ## Run
 
-Open `index.html` (or any solver's `index.html`) in a browser. With GitHub Pages turned on for the
-repository (Settings → Pages → deploy from the `main` branch, root folder) the same files are served online.
+Online: <https://chaneyqian.github.io/problem-solvers/> (Flip Three:
+<https://chaneyqian.github.io/problem-solvers/euclid-2025-q10/>). Offline: open `index.html`, or any solver's
+`index.html`, in a browser.
+
+The site is served by GitHub Pages from the `gh-pages` branch, which is kept identical to `main`. Publish with
+
+```bash
+git push origin main main:gh-pages
+```
+
+(To drop the second branch, set Settings → Pages → Source to `main` / root on GitHub, then delete `gh-pages`.)
 
 ```bash
 node tools/test-euclid-2025-q10.mjs
