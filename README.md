@@ -26,10 +26,16 @@ first, form a guess, and then work through the question part by part.
 index.html                      landing page: a card for every solver (the SOLVERS list in the file)
 euclid-2025-q10/index.html      one solver = one self-contained HTML file
 tools/test-euclid-2025-q10.mjs  checks that solver's game logic under Node
+tools/embed-fonts.py            writes the Computer Modern fonts into every page
 ```
 
-Every solver is a single HTML file with no outside fonts, scripts or images, so it can be opened straight
-from disk, sent as a file, or projected in a classroom with no internet.
+Every solver is a single HTML file that loads nothing from the network, so it can be opened straight from
+disk, sent as a file, or projected in a classroom with no internet.
+
+The pages are set in **Computer Modern**, the LaTeX typeface. The fonts (Computer Modern Unicode: serif,
+italic, bold, sans and typewriter, cut down to Latin characters) are embedded in each page as base64 WOFF2
+between `/*FONTS-START*/` and `/*FONTS-END*/`. Do not edit that block by hand; run `python tools/embed-fonts.py`
+(needs a TeX Live with `cm-unicode`, and `pip install fonttools brotli`).
 
 ## Run
 
@@ -44,9 +50,12 @@ node tools/test-euclid-2025-q10.mjs
 
 1. Make a folder named `<contest>-<year>-q<number>/` with its own `index.html`. Keep it self-contained.
 2. Put the pure logic between `/*LOGIC-START*/` and `/*LOGIC-END*/` so a test in `tools/` can load it.
+   Start the `<style>` with `/*FONTS-START*//*FONTS-END*/` and run `python tools/embed-fonts.py`.
 3. Add one entry to the `SOLVERS` list in the root `index.html`, and one row to the table above.
 
 ## Credits
 
 Unofficial study aids. Each problem belongs to the contest that set it (Euclid: the CEMC, University of
 Waterloo). The wording of the questions and all explanations on these pages are our own.
+
+Fonts: Computer Modern Unicode by Andrey V. Panov, SIL Open Font License 1.1.
